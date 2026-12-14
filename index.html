@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Биржа конспектов — АГТУ «Высшая школа нефти»</title>
+<style>
+:root{
+  --green-dark:#0c3b38;   /* тёмно-зелёный ВШН */
+  --green:#0e4b43;
+  --teal:#17a08c;         /* бирюзовый акцент */
+  --teal-light:#e3f4f1;
+  --bg:#f3f7f6; --card:#ffffff; --text:#132826; --muted:#5f7a76;
+  --radius:14px; --shadow:0 4px 16px rgba(12,59,56,.12);
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif;}
+body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;}
+
+/* ---------- Шапка ---------- */
+header{
+  background:linear-gradient(90deg,var(--green-dark),var(--green));
+  padding:14px 24px;position:sticky;top:0;z-index:50;
+  box-shadow:0 2px 10px rgba(0,0,0,.25);
+}
+.header-inner{max-width:1200px;margin:0 auto;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+.logo{display:flex;align-items:center;gap:12px;color:#fff;white-space:nowrap;}
+.logo svg{width:36px;height:36px;flex-shrink:0;}
+.logo-text{font-size:1.1rem;font-weight:800;letter-spacing:.5px;line-height:1.15;}
+.logo-text small{display:block;font-weight:400;font-size:.78rem;opacity:.75;letter-spacing:1px;}
+
+/* фильтры */
+.filters{display:flex;gap:12px;flex-wrap:wrap;flex:1;justify-content:center;}
+.filter{position:relative;}
+.filter-btn{
+  background:rgba(255,255,255,.14);color:#fff;border:none;cursor:pointer;
+  padding:10px 22px;border-radius:999px;font-size:1rem;min-width:150px;
+  transition:background .2s;backdrop-filter:blur(4px);
+}
+.filter-btn:hover,.filter-btn.open{background:rgba(23,160,140,.45);}
+.filter-btn::after{content:" ▾";font-size:.8em;}
+.dropdown{
+  position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%) translateY(8px);
+  background:#fff;border-radius:12px;box-shadow:var(--shadow);min-width:220px;
+  opacity:0;pointer-events:none;transition:.2s;overflow:hidden;max-height:300px;overflow-y:auto;
+}
+.filter.open .dropdown{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0);}
+.dropdown button{
+  display:block;width:100%;text-align:left;padding:11px 18px;border:none;background:none;
+  cursor:pointer;font-size:.92rem;color:var(--text);
+}
+.dropdown button:hover{background:var(--teal-light);}
+
+/* ---------- Основная часть ---------- */
+main{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:28px 24px 60px;}
+.today-wrap{text-align:center;margin:10px 0 34px;}
+.today-btn{
+  background:linear-gradient(90deg,var(--teal),#0e7c6c);color:#fff;border:none;cursor:pointer;
+  padding:14px 46px;border-radius:999px;font-size:1.2rem;font-weight:700;
+  box-shadow:var(--shadow);transition:.2s;
+}
+.today-btn:hover{transform:translateY(-2px);filter:brightness(1.1);}
+.today-btn.active{background:var(--green-dark);box-shadow:inset 0 3px 8px rgba(0,0,0,.3);}
+
+.section-title{font-size:1.15rem;margin:0 0 18px;color:var(--muted);display:none;}
+.section-title.show{display:block;}
+
+/* ---------- Сетка карточек ---------- */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;}
+.card{
+  background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+  overflow:hidden;display:flex;flex-direction:column;transition:.2s;
+  animation:fadeIn .35s ease;border-top:4px solid var(--teal);
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}
+.card:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(12,59,56,.18);}
+.thumb{height:150px;background:var(--teal-light);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.thumb img{width:100%;height:100%;object-fit:cover;}
+.file-badge{
+  font-size:2.4rem;font-weight:800;text-transform:uppercase;
+  padding:14px 20px;border-radius:14px;
+}
+.card-body{padding:16px 18px;display:flex;flex-direction:column;gap:8px;flex:1;}
+.card-title{font-size:1.02rem;font-weight:700;line-height:1.35;}
+.card-meta{font-size:.82rem;color:var(--muted);}
+.card-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;}
+.tag{background:var(--teal-light);color:var(--green);font-size:.72rem;padding:4px 10px;border-radius:999px;font-weight:600;}
+.card-actions{display:flex;gap:8px;padding:0 18px 16px;}
+.btn-dl{
+  flex:1;background:linear-gradient(90deg,var(--teal),#0e7c6c);color:#fff;border:none;border-radius:9px;
+  padding:9px;cursor:pointer;font-size:.88rem;transition:.2s;text-decoration:none;text-align:center;
+}
+.btn-dl:hover{filter:brightness(1.12);}
+
+.empty{
+  grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 20px;
+  font-size:1.05rem;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);
+}
+
+/* ---------- Кнопка загрузки ---------- */
+.upload-fab{
+  position:fixed;right:26px;bottom:26px;width:64px;height:64px;border-radius:50%;
+  background:linear-gradient(135deg,var(--teal),var(--green-dark));color:#fff;border:none;font-size:2rem;cursor:pointer;
+  box-shadow:0 6px 20px rgba(23,160,140,.5);transition:.2s;z-index:60;line-height:1;
+}
+.upload-fab:hover{transform:scale(1.08);}
+
+/* ---------- Модальное окно ---------- */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(10,35,32,.6);display:none;
+  align-items:center;justify-content:center;z-index:100;padding:20px;
+}
+.modal-overlay.show{display:flex;}
+.modal{
+  background:#fff;border-radius:18px;max-width:480px;width:100%;padding:28px;
+  animation:fadeIn .25s ease;max-height:90vh;overflow:auto;
+  border-top:5px solid var(--teal);
+}
+.modal h2{font-size:1.3rem;margin-bottom:18px;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:6px;font-weight:600;}
+.field input,.field select{
+  width:100%;padding:11px 14px;border:1.5px solid #d6e4e1;border-radius:10px;font-size:.95rem;outline:none;
+}
+.field input:focus,.field select:focus{border-color:var(--teal);}
+.dropzone{
+  border:2px dashed var(--teal);border-radius:12px;padding:26px;text-align:center;
+  color:var(--muted);cursor:pointer;transition:.2s;margin-bottom:14px;font-size:.92rem;
+}
+.dropzone:hover,.dropzone.drag{background:var(--teal-light);}
+.dropzone b{color:var(--green);}
+.file-name{margin-top:8px;font-size:.85rem;color:var(--text);word-break:break-all;display:none;}
+.modal-actions{display:flex;gap:10px;margin-top:8px;}
+.btn-primary{
+  flex:1;background:linear-gradient(90deg,var(--teal),#0e7c6c);color:#fff;border:none;border-radius:10px;padding:12px;
+  cursor:pointer;font-size:1rem;font-weight:600;transition:.2s;
+}
+.btn-primary:hover{filter:brightness(1.12);}
+.btn-ghost{background:none;border:1.5px solid #d6e4e1;border-radius:10px;padding:12px 20px;cursor:pointer;font-size:1rem;}
+.btn-ghost:hover{background:#eef5f3;}
+
+/* ---------- Футер ---------- */
+footer{
+  background:var(--green-dark);color:rgba(255,255,255,.75);text-align:center;
+  padding:18px;font-size:.85rem;
+}
+
+/* ---------- Адаптив ---------- */
+@media (max-width:1000px){
+  .grid{grid-template-columns:repeat(2,1fr);}
+}
+@media (max-width:640px){
+  header{padding:12px 14px;}
+  .header-inner{flex-direction:column;gap:12px;}
+  .filters{width:100%;flex-direction:column;}
+  .filter-btn{width:100%;min-width:0;}
+  .dropdown{min-width:100%;}
+  .grid{grid-template-columns:1fr;gap:18px;}
+  .today-btn{width:100%;padding:13px;font-size:1.05rem;}
+  main{padding:20px 14px 50px;}
+  .upload-fab{right:16px;bottom:16px;width:56px;height:56px;font-size:1.7rem;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <!-- Капля нефти — знак ВШН -->
+      <svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1fb89f"/><stop offset="1" stop-color="#0c3b38"/>
+        </linearGradient></defs>
+        <path fill="url(#g)" d="M50 4C50 4 12 55 12 82a38 38 0 0 0 76 0C88 55 50 4 50 4Z"/>
+        <path fill="rgba(255,255,255,.25)" d="M50 30c-6 12-16 28-16 44a16 16 0 0 0 32 0c0-16-10-32-16-44Z"/>
+      </svg>
+      <div class="logo-text">БИРЖА КОНСПЕКТОВ<small>АГТУ · ВЫСШАЯ ШКОЛА НЕФТИ</small></div>
+    </div>
+    <nav class="filters">
+      <div class="filter" id="f-dir">
+        <button class="filter-btn" data-filter="dir">Направление</button>
+        <div class="dropdown" id="dd-dir"></div>
+      </div>
+      <div class="filter" id="f-course">
+        <button class="filter-btn" data-filter="course">Курс</button>
+        <div class="dropdown" id="dd-course"></div>
+      </div>
+      <div class="filter" id="f-subj">
+        <button class="filter-btn" data-filter="subj">Предмет</button>
+        <div class="dropdown" id="dd-subj"></div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="today-wrap">
+    <button class="today-btn" id="todayBtn">Конспекты за сегодня</button>
+  </div>
+
+  <h2 class="section-title" id="sectionTitle"></h2>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>Альметьевский государственный технологический университет «Высшая школа нефти» · Биржа конспектов</footer>
+
+<button class="upload-fab" id="openUpload" title="Загрузить конспект">+</button>
+
+<!-- Модальное окно загрузки -->
+<div class="modal-overlay" id="overlay">
+  <div class="modal">
+    <h2>Загрузить конспект</h2>
+    <div class="field">
+      <label>Название конспекта</label>
+      <input type="text" id="inTitle" placeholder="Например: Лекция 5 — Химия нефти">
+    </div>
+    <div class="field">
+      <label>Направление</label>
+      <select id="inDir"></select>
+    </div>
+    <div class="field">
+      <label>Курс</label>
+      <select id="inCourse"></select>
+    </div>
+    <div class="field">
+      <label>Предмет</label>
+      <select id="inSubj"></select>
+    </div>
+    <div class="dropzone" id="dropzone">
+      Перетащите файл сюда или <b>нажмите для выбора</b><br>
+      <small>Изображения (JPG, PNG), документы (DOC, DOCX, PDF), презентации (PPT, PPTX)</small>
+      <input type="file" id="fileInput" hidden
+        accept=".jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.pdf,.ppt,.pptx">
+      <div class="file-name" id="fileName"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="cancelUpload">Отмена</button>
+      <button class="btn-primary" id="submitUpload">Опубликовать</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= ДАННЫЕ (АГТУ ВШН) ================= */
+const DIRECTIONS = [
+  "Программная инженерия (09.03.04)",
+  "Электроэнергетика и электротехника (13.03.02)",
+  "Автоматизация технологических процессов (15.03.04)",
+  "Эксплуатация объектов добычи нефти (21.05.19)",
+  "Нефтегазовое дело (21.03.01)",
+  "Экономика (38.03.01)",
+  "Управление в технических системах (27.03.04)"
+];
+const COURSES = ["1 курс","2 курс","3 курс","4 курс"];
+/* основные предметы 1 курса */
+const SUBJECTS = [
+  "Высшая математика",
+  "Физика",
+  "Химия",
+  "Инженерная и компьютерная графика",
+  "Информатика и программирование",
+  "Иностранный язык",
+  "Русский язык и культура речи",
+  "История России",
+  "Основы нефтегазового дела",
+  "Физическая культура"
+];
+
+const today = new Date().toISOString().slice(0,10);
+function daysAgo(n){const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10);}
+
+let notes = [
+  {id:1,title:"Высшая математика — пределы и производные",dir:"Нефтегазовое дело (21.03.01)",course:"1 курс",subj:"Высшая математика",date:daysAgo(0),type:"pdf",size:"2,4 МБ"},
+  {id:2,title:"Физика — молекулярная физика (все формулы)",dir:"Электроэнергетика и электротехника (13.03.02)",course:"1 курс",subj:"Физика",date:daysAgo(0),type:"docx",size:"1,1 МБ"},
+  {id:3,title:"Химия — строение атома, шпаргалка",dir:"Эксплуатация объектов добычи нефти (21.05.19)",course:"1 курс",subj:"Химия",date:daysAgo(1),type:"pdf",size:"856 КБ"},
+  {id:4,title:"Инженерная графика — начерчение по ГОСТ",dir:"Программная инженерия (09.03.04)",course:"1 курс",subj:"Инженерная и компьютерная графика",date:daysAgo(1),type:"pptx",size:"4,7 МБ"},
+  {id:5,title:"Основы нефтегазового дела — введение в специальность",dir:"Нефтегазовое дело (21.03.01)",course:"1 курс",subj:"Основы нефтегазового дела",date:daysAgo(3),type:"doc",size:"620 КБ"},
+  {id:6,title:"Информатика — алгоритмы и блок-схемы (фото тетради)",dir:"Программная инженерия (09.03.04)",course:"1 курс",subj:"Информатика и программирование",date:daysAgo(4),type:"png",size:"8,2 МБ"},
+];
+
+/* ================= СОСТОЯНИЕ ФИЛЬТРОВ ================= */
+const state = {dir:null, course:null, subj:null, todayOnly:false};
+
+/* ================= РЕНДЕР КАРТОЧЕК ================= */
+const grid = document.getElementById("grid");
+const sectionTitle = document.getElementById("sectionTitle");
+
+function extColor(t){
+  return {pdf:"#c0392b",doc:"#17a08c",docx:"#17a08c",ppt:"#e67e22",pptx:"#e67e22"}[t] || "#5f7a76";
+}
+function isImg(t){return ["jpg","jpeg","png","gif","webp"].includes(t);}
+
+function render(){
+  let list = notes.filter(n =>
+    (!state.dir || n.dir===state.dir) &&
+    (!state.course || n.course===state.course) &&
+    (!state.subj || n.subj===state.subj) &&
+    (!state.todayOnly || n.date===today)
+  );
+
+  const parts=[];
+  if(state.dir)parts.push(state.dir.split(" (")[0]);
+  if(state.course)parts.push(state.course);
+  if(state.subj)parts.push(state.subj);
+  if(state.todayOnly)parts.push("за сегодня");
+  if(parts.length){sectionTitle.textContent="Найдено: "+list.length+" · "+parts.join(" · ");}
+  else{sectionTitle.textContent="Все конспекты · "+list.length;}
+  sectionTitle.classList.add("show");
+
+  if(!list.length){
+    grid.innerHTML='<div class="empty">😔 По вашему запросу ничего не найдено.<br>Попробуйте изменить фильтры или загрузите первый конспект!</div>';
+    return;
+  }
+  grid.innerHTML = list.map(n=>`
+    <div class="card">
+      <div class="thumb">
+        ${n.img ? `<img src="${n.img}" alt="">`
+                : `<div class="file-badge" style="color:${extColor(n.type)}">${n.type}</div>`}
+      </div>
+      <div class="card-body">
+        <div class="card-title">${n.title}</div>
+        <div class="card-meta">📅 ${n.date} · 💾 ${n.size||""}</div>
+        <div class="card-tags">
+          <span class="tag">${n.dir.split(" (")[0]}</span><span class="tag">${n.course}</span><span class="tag">${n.subj}</span>
+        </div>
+      </div>
+      <div class="card-actions">
+        <a class="btn-dl" href="${n.url||"#"}" download>Скачать</a>
+      </div>
+    </div>`).join("");
+}
+
+/* ================= ВЫПАДАЮЩИЕ ФИЛЬТРЫ ================= */
+function fillDropdown(id, options, key, label){
+  const dd=document.getElementById(id);
+  dd.innerHTML = `<button data-val="">Все</button>` + options.map(o=>`<button data-val="${o}">${o}</button>`).join("");
+  dd.querySelectorAll("button").forEach(b=>{
+    b.addEventListener("click",e=>{
+      e.stopPropagation();
+      state[key]=b.dataset.val||null;
+      document.querySelector(`[data-filter="${key==='dir'?'dir':key==='course'?'course':'subj'}"]`).textContent = (b.dataset.val||label).split(" (")[0];
+      document.getElementById("f-"+key).classList.remove("open");
+      render();
+    });
+  });
+}
+fillDropdown("dd-dir",DIRECTIONS,"dir","Направление");
+fillDropdown("dd-course",COURSES,"course","Курс");
+fillDropdown("dd-subj",SUBJECTS,"subj","Предмет");
+
+document.querySelectorAll(".filter-btn").forEach(btn=>{
+  btn.addEventListener("click",e=>{
+    e.stopPropagation();
+    const parent=btn.parentElement;
+    document.querySelectorAll(".filter").forEach(f=>{if(f!==parent)f.classList.remove("open");});
+    parent.classList.toggle("open");
+  });
+});
+document.addEventListener("click",()=>document.querySelectorAll(".filter").forEach(f=>f.classList.remove("open")));
+
+/* ================= КНОПКА «ЗА СЕГОДНЯ» ================= */
+const todayBtn=document.getElementById("todayBtn");
+todayBtn.addEventListener("click",()=>{
+  state.todayOnly=!state.todayOnly;
+  todayBtn.classList.toggle("active",state.todayOnly);
+  render();
+});
+
+/* ================= ЗАГРУЗКА ФАЙЛОВ ================= */
+const overlay=document.getElementById("overlay");
+const dz=document.getElementById("dropzone");
+const fileInput=document.getElementById("fileInput");
+const fileNameEl=document.getElementById("fileName");
+let pickedFile=null;
+
+/* селекты в модалке */
+function fillSelect(id,opts){document.getElementById(id).innerHTML=opts.map(o=>`<option>${o}</option>`).join("");}
+fillSelect("inDir",DIRECTIONS);fillSelect("inCourse",COURSES);fillSelect("inSubj",SUBJECTS);
+
+document.getElementById("openUpload").addEventListener("click",()=>{
+  overlay.classList.add("show");
+});
+document.getElementById("cancelUpload").addEventListener("click",()=>{
+  overlay.classList.remove("show");resetUpload();
+});
+overlay.addEventListener("click",e=>{if(e.target===overlay){overlay.classList.remove("show");resetUpload();}});
+
+dz.addEventListener("click",()=>fileInput.click());
+dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag");});
+dz.addEventListener("dragleave",()=>dz.classList.remove("drag"));
+dz.addEventListener("drop",e=>{
+  e.preventDefault();dz.classList.remove("drag");
+  if(e.dataTransfer.files.length)handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener("change",()=>{if(fileInput.files.length)handleFile(fileInput.files[0]);});
+
+function formatSize(b){
+  if(b<1024)return b+" Б";
+  if(b<1024*1024)return (b/1024).toFixed(0)+" КБ";
+  return (b/1024/1024).toFixed(1)+" МБ";
+}
+function handleFile(f){
+  const ok=["jpg","jpeg","png","gif","webp","doc","docx","pdf","ppt","pptx"];
+  const ext=f.name.split(".").pop().toLowerCase();
+  if(!ok.includes(ext)){alert("Неподдерживаемый формат. Разрешены: изображения, DOC/DOCX, PDF, PPT/PPTX.");return;}
+  pickedFile=f;
+  fileNameEl.textContent="✅ "+f.name+" ("+formatSize(f.size)+")";
+  fileNameEl.style.display="block";
+  if(isImg(ext)&&f.size<5*1024*1024){
+    const r=new FileReader();
+    r.onload=e=>{pickedFile.preview=e.target.result;};
+    r.readAsDataURL(f);
+  }
+}
+
+function resetUpload(){
+  pickedFile=null;fileInput.value="";fileNameEl.style.display="none";
+  document.getElementById("inTitle").value="";
+}
+
+document.getElementById("submitUpload").addEventListener("click",()=>{
+  if(!pickedFile){alert("Сначала выберите файл.");return;}
+  const title=document.getElementById("inTitle").value.trim()||pickedFile.name;
+  const ext=pickedFile.name.split(".").pop().toLowerCase();
+  notes.unshift({
+    id:Date.now(),title,
+    dir:document.getElementById("inDir").value,
+    course:document.getElementById("inCourse").value,
+    subj:document.getElementById("inSubj").value,
+    date:today,type:ext,size:formatSize(pickedFile.size),
+    url:URL.createObjectURL(pickedFile),
+    img:pickedFile.preview||null
+  });
+  overlay.classList.remove("show");resetUpload();
+  state.todayOnly=false;todayBtn.classList.remove("active");
+  render();
+  window.scrollTo({top:document.getElementById("grid").offsetTop-120,behavior:"smooth"});
+});
+
+render();
+</script>
+</body>
+</html>
